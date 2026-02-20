@@ -41,6 +41,13 @@ canvas {
 .small {
   opacity: 0.85;
   font-size: 12px;
+  display: block;
+  margin-top: 4px;
+}
+
+#sensitivity-input {
+  width: 100%;
+  margin-top: 6px;
 }
 
 .actions {

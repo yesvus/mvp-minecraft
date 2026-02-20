@@ -11,6 +11,7 @@ import { ChunkMesher } from './engine/chunkMesher';
 import { PlayerController } from './engine/playerController';
 import { raycastVoxel } from './engine/raycast';
 import { BLOCK } from './engine/types';
+import type { BlockType } from './engine/types';
 import { VoxelWorld } from './engine/world';
 import './styles.css';
 
@@ -60,7 +61,11 @@ function main(): void {
     <div class="hud-panel">
       <div><strong>Mode:</strong> Edit SOLID</div>
       <div id="coords">Target: -</div>
+      <div id="player">Player: -</div>
       <div class="small">Save key: <code>${LOCAL_STORAGE_KEY}</code></div>
+      <div class="small">Controls: Click to lock, WASD move, Space/Shift up/down, LMB remove, RMB place</div>
+      <label class="small" for="sensitivity-input">Mouse sensitivity</label>
+      <input id="sensitivity-input" type="range" min="0.001" max="0.006" step="0.0002" value="0.0022" />
       <div class="actions">
         <button id="export-btn" type="button">Export JSON</button>
         <button id="import-btn" type="button">Import JSON</button>
@@ -73,10 +78,12 @@ function main(): void {
   app.appendChild(hud);
 
   const coordsEl = hud.querySelector('#coords') as HTMLDivElement;
+  const playerEl = hud.querySelector('#player') as HTMLDivElement;
   const messageEl = hud.querySelector('#msg') as HTMLDivElement;
   const exportBtn = hud.querySelector('#export-btn') as HTMLButtonElement;
   const importBtn = hud.querySelector('#import-btn') as HTMLButtonElement;
   const importFile = hud.querySelector('#import-file') as HTMLInputElement;
+  const sensitivityInput = hud.querySelector('#sensitivity-input') as HTMLInputElement;
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x87ceeb);
@@ -111,6 +118,9 @@ function main(): void {
   mesher.buildAllChunks();
 
   const player = new PlayerController(camera, renderer.domElement);
+  sensitivityInput.addEventListener('input', () => {
+    player.sensitivity = Number(sensitivityInput.value);
+  });
 
   let messageTimer = 0;
   const setMessage = (message: string): void => {
@@ -123,7 +133,7 @@ function main(): void {
     }, MESSAGE_TIMEOUT_MS);
   };
 
-  const mutateBlock = (x: number, y: number, z: number, block: number): void => {
+  const mutateBlock = (x: number, y: number, z: number, block: BlockType): void => {
     const before = world.get(x, y, z);
     if (before === block) {
       return;
@@ -200,6 +210,14 @@ function main(): void {
       return;
     }
 
+    const playerVoxelX = Math.floor(camera.position.x);
+    const playerVoxelY = Math.floor(camera.position.y);
+    const playerVoxelZ = Math.floor(camera.position.z);
+    if (px === playerVoxelX && py === playerVoxelY && pz === playerVoxelZ) {
+      setMessage('Cannot place inside player position.');
+      return;
+    }
+
     mutateBlock(px, py, pz, BLOCK.SOLID);
   });
 
@@ -214,6 +232,9 @@ function main(): void {
     coordsEl.textContent = hit.hit
       ? `Target: ${hit.voxel.x}, ${hit.voxel.y}, ${hit.voxel.z}`
       : 'Target: -';
+    playerEl.textContent = `Player: ${camera.position.x.toFixed(1)}, ${camera.position.y.toFixed(
+      1
+    )}, ${camera.position.z.toFixed(1)}`;
 
     renderer.render(scene, camera);
     requestAnimationFrame(tick);

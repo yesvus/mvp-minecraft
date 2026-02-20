@@ -44,6 +44,7 @@ export function raycastVoxel(
   let distance = 0;
   let lastNormal: FaceNormal = { x: 0, y: 0, z: 0 };
 
+  // 3D DDA voxel traversal: step through one grid boundary at a time.
   while (distance <= maxDistance) {
     if (world.inBounds(vx, vy, vz) && world.get(vx, vy, vz) !== 0) {
       const voxel: VoxelCoord = { x: vx, y: vy, z: vz };
