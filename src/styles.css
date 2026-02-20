@@ -1,8 +1,3 @@
-:root {
-  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell,
-    Noto Sans, Helvetica Neue, Arial;
-}
-
 html,
 body,
 #app {
@@ -13,13 +8,20 @@ body,
 
 body {
   overflow: hidden;
-  background: #111;
+  background: #101418;
   color: #fff;
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell,
+    Noto Sans, Helvetica Neue, Arial;
 }
 
-.boot {
+canvas {
+  display: block;
+}
+
+.error {
   height: 100%;
   display: grid;
   place-items: center;
-  font-size: 18px;
+  padding: 24px;
+  text-align: center;
 }
