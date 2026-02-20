@@ -100,6 +100,13 @@ export class ChunkMesher {
   }
 
   rebuildChunk(cx: number, cy: number, cz: number): void {
+    const xChunks = Math.ceil(this.world.size.x / CHUNK_SIZE);
+    const yChunks = Math.ceil(this.world.size.y / CHUNK_SIZE);
+    const zChunks = Math.ceil(this.world.size.z / CHUNK_SIZE);
+    if (cx < 0 || cy < 0 || cz < 0 || cx >= xChunks || cy >= yChunks || cz >= zChunks) {
+      return;
+    }
+
     const key = this.key(cx, cy, cz);
     const old = this.chunks.get(key);
     if (old) {

@@ -1,8 +1,12 @@
 import * as THREE from 'three';
 import { ChunkMesher } from './engine/chunkMesher';
 import { PlayerController } from './engine/playerController';
+import { raycastVoxel } from './engine/raycast';
+import { BLOCK } from './engine/types';
 import { VoxelWorld } from './engine/world';
 import './styles.css';
+
+const MESSAGE_TIMEOUT_MS = 2400;
 
 function showError(message: string): void {
   const app = document.getElementById('app');
@@ -28,6 +32,21 @@ function main(): void {
   app.innerHTML = '';
   app.appendChild(renderer.domElement);
 
+  const hud = document.createElement('div');
+  hud.className = 'hud';
+  hud.innerHTML = `
+    <div class="hud-panel">
+      <div><strong>Mode:</strong> Edit SOLID</div>
+      <div id="coords">Target: -</div>
+      <div id="msg" aria-live="polite"></div>
+    </div>
+    <div class="crosshair" aria-hidden="true">+</div>
+  `;
+  app.appendChild(hud);
+
+  const coordsEl = hud.querySelector('#coords') as HTMLDivElement;
+  const messageEl = hud.querySelector('#msg') as HTMLDivElement;
+
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x87ceeb);
 
@@ -48,10 +67,70 @@ function main(): void {
 
   const player = new PlayerController(camera, renderer.domElement);
 
+  let messageTimer = 0;
+  const setMessage = (message: string): void => {
+    messageEl.textContent = message;
+    window.clearTimeout(messageTimer);
+    messageTimer = window.setTimeout(() => {
+      if (messageEl.textContent === message) {
+        messageEl.textContent = '';
+      }
+    }, MESSAGE_TIMEOUT_MS);
+  };
+
+  renderer.domElement.addEventListener('contextmenu', (event) => {
+    event.preventDefault();
+  });
+
+  renderer.domElement.addEventListener('mousedown', (event) => {
+    if (!player.isPointerLocked) {
+      return;
+    }
+
+    if (event.button !== 0 && event.button !== 2) {
+      return;
+    }
+
+    const direction = new THREE.Vector3();
+    camera.getWorldDirection(direction);
+    const hit = raycastVoxel(world, camera.position, direction, 8);
+
+    if (!hit.hit) {
+      setMessage('No block targeted.');
+      return;
+    }
+
+    if (event.button === 0) {
+      world.set(hit.voxel.x, hit.voxel.y, hit.voxel.z, BLOCK.AIR);
+      mesher.rebuildChunksAtBlock(hit.voxel.x, hit.voxel.y, hit.voxel.z);
+      return;
+    }
+
+    const px = hit.voxel.x + hit.normal.x;
+    const py = hit.voxel.y + hit.normal.y;
+    const pz = hit.voxel.z + hit.normal.z;
+
+    if (!world.inBounds(px, py, pz)) {
+      setMessage('Cannot place: out of bounds.');
+      return;
+    }
+
+    world.set(px, py, pz, BLOCK.SOLID);
+    mesher.rebuildChunksAtBlock(px, py, pz);
+  });
+
   const clock = new THREE.Clock();
   const tick = () => {
     const dt = Math.min(clock.getDelta(), 0.05);
     player.update(dt);
+
+    const direction = new THREE.Vector3();
+    camera.getWorldDirection(direction);
+    const hit = raycastVoxel(world, camera.position, direction, 8);
+    coordsEl.textContent = hit.hit
+      ? `Target: ${hit.voxel.x}, ${hit.voxel.y}, ${hit.voxel.z}`
+      : 'Target: -';
+
     renderer.render(scene, camera);
     requestAnimationFrame(tick);
   };

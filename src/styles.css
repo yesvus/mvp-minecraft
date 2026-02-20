@@ -18,6 +18,39 @@ canvas {
   display: block;
 }
 
+.hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hud-panel {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  background: rgb(0 0 0 / 48%);
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 6px;
+  padding: 10px;
+  min-width: 220px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 26px;
+  text-shadow: 0 0 6px rgb(0 0 0 / 75%);
+}
+
+#msg {
+  min-height: 20px;
+  color: #ffd67b;
+}
+
 .error {
   height: 100%;
   display: grid;
