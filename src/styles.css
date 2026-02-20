@@ -32,9 +32,14 @@ canvas {
   border: 1px solid rgb(255 255 255 / 20%);
   border-radius: 6px;
   padding: 10px;
-  min-width: 220px;
+  min-width: 280px;
   font-size: 14px;
   line-height: 1.4;
+}
+
+.small {
+  opacity: 0.85;
+  font-size: 12px;
 }
 
 .crosshair {

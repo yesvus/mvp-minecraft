@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ChunkMesher } from './engine/chunkMesher';
+import { LOCAL_STORAGE_KEY, loadFromLocalStorage, saveToLocalStorage } from './engine/persistence';
 import { PlayerController } from './engine/playerController';
 import { raycastVoxel } from './engine/raycast';
 import { BLOCK } from './engine/types';
@@ -38,6 +39,7 @@ function main(): void {
     <div class="hud-panel">
       <div><strong>Mode:</strong> Edit SOLID</div>
       <div id="coords">Target: -</div>
+      <div class="small">Save key: <code>${LOCAL_STORAGE_KEY}</code></div>
       <div id="msg" aria-live="polite"></div>
     </div>
     <div class="crosshair" aria-hidden="true">+</div>
@@ -59,8 +61,22 @@ function main(): void {
   sun.position.set(30, 60, 20);
   scene.add(sun);
 
-  const world = new VoxelWorld();
-  world.fillGround(0);
+  let world: VoxelWorld;
+  try {
+    const loadedWorld = loadFromLocalStorage();
+    world = loadedWorld ?? new VoxelWorld();
+    if (!loadedWorld) {
+      world.fillGround(0);
+      saveToLocalStorage(world);
+    }
+  } catch {
+    world = new VoxelWorld();
+    world.fillGround(0);
+    setTimeout(() => {
+      messageEl.textContent = 'Save file invalid; started with a new world.';
+    }, 0);
+    saveToLocalStorage(world);
+  }
 
   const mesher = new ChunkMesher(world, scene);
   mesher.buildAllChunks();
@@ -76,6 +92,16 @@ function main(): void {
         messageEl.textContent = '';
       }
     }, MESSAGE_TIMEOUT_MS);
+  };
+
+  const mutateBlock = (x: number, y: number, z: number, block: number): void => {
+    const before = world.get(x, y, z);
+    if (before === block) {
+      return;
+    }
+    world.set(x, y, z, block);
+    mesher.rebuildChunksAtBlock(x, y, z);
+    saveToLocalStorage(world);
   };
 
   renderer.domElement.addEventListener('contextmenu', (event) => {
@@ -101,8 +127,7 @@ function main(): void {
     }
 
     if (event.button === 0) {
-      world.set(hit.voxel.x, hit.voxel.y, hit.voxel.z, BLOCK.AIR);
-      mesher.rebuildChunksAtBlock(hit.voxel.x, hit.voxel.y, hit.voxel.z);
+      mutateBlock(hit.voxel.x, hit.voxel.y, hit.voxel.z, BLOCK.AIR);
       return;
     }
 
@@ -115,8 +140,7 @@ function main(): void {
       return;
     }
 
-    world.set(px, py, pz, BLOCK.SOLID);
-    mesher.rebuildChunksAtBlock(px, py, pz);
+    mutateBlock(px, py, pz, BLOCK.SOLID);
   });
 
   const clock = new THREE.Clock();
