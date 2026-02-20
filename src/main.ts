@@ -10,7 +10,7 @@ import {
 import { ChunkMesher } from './engine/chunkMesher';
 import { PlayerController } from './engine/playerController';
 import { raycastVoxel } from './engine/raycast';
-import { BLOCK } from './engine/types';
+import { BLOCK, BLOCK_META, PLACEABLE_BLOCKS } from './engine/types';
 import type { BlockType } from './engine/types';
 import { VoxelWorld } from './engine/world';
 import './styles.css';
@@ -59,11 +59,12 @@ function main(): void {
   hud.className = 'hud';
   hud.innerHTML = `
     <div class="hud-panel">
-      <div><strong>Mode:</strong> Edit SOLID</div>
+      <div><strong>Mode:</strong> Edit</div>
+      <div id="selected">Selected: -</div>
       <div id="coords">Target: -</div>
       <div id="player">Player: -</div>
       <div class="small">Save key: <code>${LOCAL_STORAGE_KEY}</code></div>
-      <div class="small">Controls: Click to lock, WASD move, Space/Shift up/down, LMB remove, RMB place</div>
+      <div class="small">Controls: Click lock, WASD move, Space/Shift up/down, LMB remove, RMB place, scroll change block</div>
       <label class="small" for="sensitivity-input">Mouse sensitivity</label>
       <input id="sensitivity-input" type="range" min="0.001" max="0.006" step="0.0002" value="0.0022" />
       <div class="actions">
@@ -77,6 +78,7 @@ function main(): void {
   `;
   app.appendChild(hud);
 
+  const selectedEl = hud.querySelector('#selected') as HTMLDivElement;
   const coordsEl = hud.querySelector('#coords') as HTMLDivElement;
   const playerEl = hud.querySelector('#player') as HTMLDivElement;
   const messageEl = hud.querySelector('#msg') as HTMLDivElement;
@@ -133,6 +135,16 @@ function main(): void {
     }, MESSAGE_TIMEOUT_MS);
   };
 
+  let selectedBlockIndex = 0;
+  const getSelectedBlock = (): BlockType => PLACEABLE_BLOCKS[selectedBlockIndex];
+  const updateSelectedLabel = (): void => {
+    const selectedBlock = getSelectedBlock();
+    const [r, g, b] = BLOCK_META[selectedBlock].color;
+    selectedEl.textContent = `Selected: ${BLOCK_META[selectedBlock].label}`;
+    selectedEl.style.color = `rgb(${Math.floor(r * 255)}, ${Math.floor(g * 255)}, ${Math.floor(b * 255)})`;
+  };
+  updateSelectedLabel();
+
   const mutateBlock = (x: number, y: number, z: number, block: BlockType): void => {
     const before = world.get(x, y, z);
     if (before === block) {
@@ -178,6 +190,21 @@ function main(): void {
     event.preventDefault();
   });
 
+  renderer.domElement.addEventListener(
+    'wheel',
+    (event) => {
+      event.preventDefault();
+      const direction = Math.sign(event.deltaY);
+      if (direction === 0) {
+        return;
+      }
+      const count = PLACEABLE_BLOCKS.length;
+      selectedBlockIndex = (selectedBlockIndex + direction + count) % count;
+      updateSelectedLabel();
+    },
+    { passive: false }
+  );
+
   renderer.domElement.addEventListener('mousedown', (event) => {
     if (!player.isPointerLocked) {
       return;
@@ -218,7 +245,7 @@ function main(): void {
       return;
     }
 
-    mutateBlock(px, py, pz, BLOCK.SOLID);
+    mutateBlock(px, py, pz, getSelectedBlock());
   });
 
   const clock = new THREE.Clock();

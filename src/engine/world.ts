@@ -41,7 +41,7 @@ export class VoxelWorld {
   fillGround(yLevel = 0): void {
     for (let x = 0; x < this.size.x; x += 1) {
       for (let z = 0; z < this.size.z; z += 1) {
-        this.set(x, yLevel, z, BLOCK.SOLID);
+        this.set(x, yLevel, z, BLOCK.DIRT);
       }
     }
   }
@@ -50,7 +50,7 @@ export class VoxelWorld {
     for (let y = 0; y < this.size.y; y += 1) {
       for (let z = 0; z < this.size.z; z += 1) {
         for (let x = 0; x < this.size.x; x += 1) {
-          if (this.get(x, y, z) === BLOCK.SOLID) {
+          if (this.get(x, y, z) !== BLOCK.AIR) {
             callback({ x, y, z });
           }
         }

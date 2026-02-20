@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BLOCK } from './types';
+import { BLOCK, BLOCK_META } from './types';
 import { VoxelWorld } from './world';
 
 export const CHUNK_SIZE = 16;
@@ -131,9 +131,12 @@ export class ChunkMesher {
     for (let y = y0; y < y1; y += 1) {
       for (let z = z0; z < z1; z += 1) {
         for (let x = x0; x < x1; x += 1) {
-          if (this.world.get(x, y, z) !== BLOCK.SOLID) {
+          const block = this.world.get(x, y, z);
+          if (block === BLOCK.AIR) {
             continue;
           }
+
+          const [baseR, baseG, baseB] = BLOCK_META[block].color;
 
           for (const face of FACES) {
             const nx = x + face.normal.x;
@@ -147,7 +150,7 @@ export class ChunkMesher {
             for (const [ox, oy, oz] of face.corners) {
               positions.push(x + ox, y + oy, z + oz);
               normals.push(face.normal.x, face.normal.y, face.normal.z);
-              colors.push(0.3 * face.shade, 0.78 * face.shade, 0.35 * face.shade);
+              colors.push(baseR * face.shade, baseG * face.shade, baseB * face.shade);
             }
 
             indices.push(

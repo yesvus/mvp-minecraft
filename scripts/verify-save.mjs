@@ -19,23 +19,56 @@ if (![x, y, z].every((v) => Number.isInteger(v) && v > 0)) {
   throw new Error('Invalid dims values.');
 }
 
-if (!Array.isArray(parsed.solids)) {
-  throw new Error('Invalid solids array.');
-}
-
 const volume = x * y * z;
-const solidsCount = parsed.solids.length;
-if (solidsCount === 0) {
-  throw new Error('Expected at least one solid block.');
-}
-if (solidsCount > volume) {
-  throw new Error('Solids count exceeds world volume.');
-}
+let blocksCount = 0;
 
-for (const idx of parsed.solids) {
-  if (!Number.isInteger(idx) || idx < 0 || idx >= volume) {
-    throw new Error(`Out-of-range solid index: ${idx}`);
+if (parsed.version === 1) {
+  if (!Array.isArray(parsed.solids)) {
+    throw new Error('Invalid v1 save: solids must be an array.');
   }
+
+  blocksCount = parsed.solids.length;
+  if (blocksCount === 0) {
+    throw new Error('Expected at least one solid block.');
+  }
+  if (blocksCount > volume) {
+    throw new Error('Solids count exceeds world volume.');
+  }
+
+  for (const idx of parsed.solids) {
+    if (!Number.isInteger(idx) || idx < 0 || idx >= volume) {
+      throw new Error(`Out-of-range solid index: ${idx}`);
+    }
+  }
+} else if (parsed.version === 2) {
+  if (!Array.isArray(parsed.blocks)) {
+    throw new Error('Invalid v2 save: blocks must be an array.');
+  }
+
+  blocksCount = parsed.blocks.length;
+  if (blocksCount === 0) {
+    throw new Error('Expected at least one non-air block.');
+  }
+  if (blocksCount > volume) {
+    throw new Error('Block count exceeds world volume.');
+  }
+
+  for (const packed of parsed.blocks) {
+    if (!Number.isInteger(packed) || packed < 0) {
+      throw new Error(`Invalid packed block value: ${packed}`);
+    }
+
+    const idx = packed >> 4;
+    const blockType = packed & 0b1111;
+    if (idx < 0 || idx >= volume) {
+      throw new Error(`Out-of-range packed index: ${idx}`);
+    }
+    if (blockType < 1 || blockType > 3) {
+      throw new Error(`Invalid packed block type: ${blockType}`);
+    }
+  }
+} else {
+  throw new Error(`Unsupported version: ${parsed.version}`);
 }
 
-console.log(`OK: dims=${x}x${y}x${z}, solids=${solidsCount}`);
+console.log(`OK: v${parsed.version} dims=${x}x${y}x${z}, blocks=${blocksCount}`);

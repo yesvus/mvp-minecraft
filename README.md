@@ -6,6 +6,7 @@ Minimal browser-only Minecraft-style MVP built with TypeScript, Vite, and three.
 
 - First-person camera with mouse look and `WASD` movement (`Space` up, `Shift` down).
 - Editable voxel world (`64 x 32 x 64`) with block place/remove.
+- Multiple placeable block types (`DIRT`, `STONE`, `WOOD`) with scroll-wheel selection.
 - Block interaction via camera raycast (3D DDA voxel traversal).
 - Efficient mesh generation with:
   - face culling (only visible faces are emitted)
@@ -41,24 +42,34 @@ npm start
 - `Space`: move up
 - `Shift`: move down
 - Left click: remove targeted block (`AIR`)
-- Right click: place `SOLID` adjacent to targeted face
+- Right click: place currently selected block adjacent to targeted face
+- Mouse wheel: cycle selected block type
 - Right-click browser menu is disabled on canvas
 
 ## Save Data Format
 
-Save schema (compact sparse solid-index representation):
+Save schema (compact sparse packed block representation):
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "dims": [64, 32, 64],
-  "solids": [0, 1, 2, 3]
+  "blocks": [1, 18, 35]
 }
 ```
 
 - `version`: schema version.
 - `dims`: `[x, y, z]` world dimensions.
-- `solids`: flat indices of solid blocks only (AIR omitted).
+- `blocks`: packed integers storing both `index` and `blockType` for non-air blocks.
+- packing: `packed = (index << 4) | blockType`.
+
+Block type ids:
+
+- `1` = `DIRT`
+- `2` = `STONE`
+- `3` = `WOOD`
+
+Backward compatibility: v1 saves with `solids` are still accepted.
 
 Flat index mapping is:
 
@@ -78,9 +89,9 @@ npm run check:save -- ./minecraft-mvp-world.json
 
 Checks:
 - valid `dims`
-- valid `solids` array
-- non-zero solid count
-- indices in range
+- valid block array for v1/v2 format
+- non-zero non-air block count
+- indices and block types in range
 
 ## Project Structure
 
@@ -118,6 +129,5 @@ Checks:
 
 ## Extension Ideas (Out of MVP Scope)
 
-- Multiple block types/colors and palette UI.
 - World chunk streaming for larger maps.
 - Collision/gravity and grounded movement.
