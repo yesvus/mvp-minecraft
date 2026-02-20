@@ -68,7 +68,7 @@ const FACES = [
 ] as const;
 
 export class ChunkMesher {
-  readonly world: VoxelWorld;
+  world: VoxelWorld;
   readonly scene: THREE.Scene;
   readonly chunks = new Map<string, THREE.Mesh>();
   readonly material: THREE.MeshLambertMaterial;
@@ -196,5 +196,19 @@ export class ChunkMesher {
     if (localY === CHUNK_SIZE - 1) this.rebuildChunk(cx, cy + 1, cz);
     if (localZ === 0) this.rebuildChunk(cx, cy, cz - 1);
     if (localZ === CHUNK_SIZE - 1) this.rebuildChunk(cx, cy, cz + 1);
+  }
+
+  clear(): void {
+    for (const mesh of this.chunks.values()) {
+      mesh.geometry.dispose();
+      this.scene.remove(mesh);
+    }
+    this.chunks.clear();
+  }
+
+  replaceWorld(world: VoxelWorld): void {
+    this.clear();
+    this.world = world;
+    this.buildAllChunks();
   }
 }

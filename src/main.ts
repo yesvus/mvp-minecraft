@@ -1,6 +1,13 @@
 import * as THREE from 'three';
+import {
+  LOCAL_STORAGE_KEY,
+  deserializeWorld,
+  loadFromLocalStorage,
+  saveToLocalStorage,
+  serializeWorld,
+  type WorldSave
+} from './engine/persistence';
 import { ChunkMesher } from './engine/chunkMesher';
-import { LOCAL_STORAGE_KEY, loadFromLocalStorage, saveToLocalStorage } from './engine/persistence';
 import { PlayerController } from './engine/playerController';
 import { raycastVoxel } from './engine/raycast';
 import { BLOCK } from './engine/types';
@@ -14,6 +21,20 @@ function showError(message: string): void {
   if (app) {
     app.innerHTML = `<div class="error">${message}</div>`;
   }
+}
+
+function downloadJson(filename: string, data: unknown): void {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+function loadWorldFromSave(save: WorldSave): VoxelWorld {
+  return deserializeWorld(save);
 }
 
 function main(): void {
@@ -40,6 +61,11 @@ function main(): void {
       <div><strong>Mode:</strong> Edit SOLID</div>
       <div id="coords">Target: -</div>
       <div class="small">Save key: <code>${LOCAL_STORAGE_KEY}</code></div>
+      <div class="actions">
+        <button id="export-btn" type="button">Export JSON</button>
+        <button id="import-btn" type="button">Import JSON</button>
+        <input id="import-file" type="file" accept="application/json" hidden />
+      </div>
       <div id="msg" aria-live="polite"></div>
     </div>
     <div class="crosshair" aria-hidden="true">+</div>
@@ -48,6 +74,9 @@ function main(): void {
 
   const coordsEl = hud.querySelector('#coords') as HTMLDivElement;
   const messageEl = hud.querySelector('#msg') as HTMLDivElement;
+  const exportBtn = hud.querySelector('#export-btn') as HTMLButtonElement;
+  const importBtn = hud.querySelector('#import-btn') as HTMLButtonElement;
+  const importFile = hud.querySelector('#import-file') as HTMLInputElement;
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x87ceeb);
@@ -103,6 +132,37 @@ function main(): void {
     mesher.rebuildChunksAtBlock(x, y, z);
     saveToLocalStorage(world);
   };
+
+  exportBtn.addEventListener('click', () => {
+    const save = serializeWorld(world);
+    downloadJson('minecraft-mvp-world.json', save);
+    setMessage('World exported to JSON file.');
+  });
+
+  importBtn.addEventListener('click', () => {
+    importFile.click();
+  });
+
+  importFile.addEventListener('change', async () => {
+    const file = importFile.files?.[0];
+    if (!file) {
+      return;
+    }
+
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as WorldSave;
+      const loaded = loadWorldFromSave(parsed);
+      world = loaded;
+      mesher.replaceWorld(world);
+      saveToLocalStorage(world);
+      setMessage('World imported successfully.');
+    } catch {
+      setMessage('Import failed: invalid JSON save file.');
+    } finally {
+      importFile.value = '';
+    }
+  });
 
   renderer.domElement.addEventListener('contextmenu', (event) => {
     event.preventDefault();

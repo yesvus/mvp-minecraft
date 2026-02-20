@@ -32,14 +32,35 @@ canvas {
   border: 1px solid rgb(255 255 255 / 20%);
   border-radius: 6px;
   padding: 10px;
-  min-width: 280px;
+  min-width: 320px;
   font-size: 14px;
   line-height: 1.4;
+  pointer-events: auto;
 }
 
 .small {
   opacity: 0.85;
   font-size: 12px;
+}
+
+.actions {
+  margin-top: 8px;
+  display: flex;
+  gap: 8px;
+}
+
+.actions button {
+  background: #1f272d;
+  color: #fff;
+  border: 1px solid #4f5b66;
+  border-radius: 4px;
+  font: inherit;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.actions button:hover {
+  background: #2d3842;
 }
 
 .crosshair {
@@ -54,6 +75,7 @@ canvas {
 #msg {
   min-height: 20px;
   color: #ffd67b;
+  margin-top: 8px;
 }
 
 .error {
