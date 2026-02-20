@@ -58,27 +58,38 @@ function main(): void {
   const hud = document.createElement('div');
   hud.className = 'hud';
   hud.innerHTML = `
-    <div class="hud-panel">
-      <div><strong>Mode:</strong> Edit</div>
-      <div id="selected">Selected: -</div>
-      <div id="coords">Target: -</div>
-      <div id="player">Player: -</div>
-      <div class="small">Save key: <code>${LOCAL_STORAGE_KEY}</code></div>
-      <div class="small">Controls: Click lock, WASD move, Space/Shift up/down, LMB remove, RMB place, scroll change block</div>
-      <label class="small" for="sensitivity-input">Mouse sensitivity</label>
-      <input id="sensitivity-input" type="range" min="0.001" max="0.006" step="0.0002" value="0.0022" />
-      <div class="actions">
-        <button id="export-btn" type="button">Export JSON</button>
-        <button id="import-btn" type="button">Import JSON</button>
-        <input id="import-file" type="file" accept="application/json" hidden />
+    <div class="dev-window">
+      <button id="dev-toggle" class="dev-toggle" type="button" aria-expanded="false">Show Dev</button>
+      <div id="hud-panel" class="hud-panel is-collapsed">
+        <div><strong>Mode:</strong> Edit</div>
+        <div id="selected">Selected: -</div>
+        <div id="coords">Target: -</div>
+        <div id="player">Player: -</div>
+        <div class="small">Save key: <code>${LOCAL_STORAGE_KEY}</code></div>
+        <div class="small">Controls: Click lock, WASD move, Space/Shift up/down, LMB remove, RMB place, scroll change block</div>
+        <label class="small" for="sensitivity-input">Mouse sensitivity</label>
+        <input id="sensitivity-input" type="range" min="0.001" max="0.006" step="0.0002" value="0.0022" />
+        <div class="actions">
+          <button id="export-btn" type="button">Export JSON</button>
+          <button id="import-btn" type="button">Import JSON</button>
+          <input id="import-file" type="file" accept="application/json" hidden />
+        </div>
+        <div id="msg" aria-live="polite"></div>
       </div>
-      <div id="msg" aria-live="polite"></div>
+    </div>
+    <div class="selected-block-bar" aria-live="polite">
+      <div id="selected-preview" class="selected-block-preview" aria-hidden="true"></div>
+      <div id="selected-name">-</div>
     </div>
     <div class="crosshair" aria-hidden="true">+</div>
   `;
   app.appendChild(hud);
 
   const selectedEl = hud.querySelector('#selected') as HTMLDivElement;
+  const hudPanelEl = hud.querySelector('#hud-panel') as HTMLDivElement;
+  const devToggleEl = hud.querySelector('#dev-toggle') as HTMLButtonElement;
+  const selectedPreviewEl = hud.querySelector('#selected-preview') as HTMLDivElement;
+  const selectedNameEl = hud.querySelector('#selected-name') as HTMLDivElement;
   const coordsEl = hud.querySelector('#coords') as HTMLDivElement;
   const playerEl = hud.querySelector('#player') as HTMLDivElement;
   const messageEl = hud.querySelector('#msg') as HTMLDivElement;
@@ -120,6 +131,12 @@ function main(): void {
   mesher.buildAllChunks();
 
   const player = new PlayerController(camera, renderer.domElement);
+  devToggleEl.addEventListener('click', () => {
+    const isCollapsed = hudPanelEl.classList.toggle('is-collapsed');
+    devToggleEl.textContent = isCollapsed ? 'Show Dev' : 'Hide Dev';
+    devToggleEl.setAttribute('aria-expanded', String(!isCollapsed));
+  });
+
   sensitivityInput.addEventListener('input', () => {
     player.sensitivity = Number(sensitivityInput.value);
   });
@@ -140,8 +157,12 @@ function main(): void {
   const updateSelectedLabel = (): void => {
     const selectedBlock = getSelectedBlock();
     const [r, g, b] = BLOCK_META[selectedBlock].color;
-    selectedEl.textContent = `Selected: ${BLOCK_META[selectedBlock].label}`;
-    selectedEl.style.color = `rgb(${Math.floor(r * 255)}, ${Math.floor(g * 255)}, ${Math.floor(b * 255)})`;
+    const rgb = `rgb(${Math.floor(r * 255)}, ${Math.floor(g * 255)}, ${Math.floor(b * 255)})`;
+    const label = BLOCK_META[selectedBlock].label;
+    selectedEl.textContent = `Selected: ${label}`;
+    selectedEl.style.color = rgb;
+    selectedNameEl.textContent = label;
+    selectedPreviewEl.style.background = rgb;
   };
   updateSelectedLabel();
 
